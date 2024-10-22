@@ -85,7 +85,12 @@ while running:
     player.update(keys)
 
     # Update game state
-    all_sprites.update()
+    keys = pygame.key.get_pressed()
+    for sprite in all_sprites:
+        if isinstance(sprite, Player):
+            sprite.update(keys)
+        else:
+            sprite.update()
 
     # Collision detection
     hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
