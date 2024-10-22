@@ -1,5 +1,6 @@
 import pygame
 import sys
+import random
 
 # Initialize Pygame
 pygame.init()
@@ -8,28 +9,90 @@ pygame.init()
 screen = pygame.display.set_mode((800, 600))
 pygame.display.set_caption("Space Invaders")
 
+# Colors
+WHITE = (255, 255, 255)
+
+class Player(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((50, 50))
+        self.image.fill(WHITE)
+        self.rect = self.image.get_rect(center=(400, 550))
+        self.speed = 5
+
+    def update(self, keys):
+        if keys[pygame.K_LEFT] and self.rect.left > 0:
+            self.rect.x -= self.speed
+        if keys[pygame.K_RIGHT] and self.rect.right < 800:
+            self.rect.x += self.speed
+
+class Enemy(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((50, 50))
+        self.image.fill(WHITE)
+        self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
+        self.speed = 1
+
+    def update(self):
+        self.rect.y += self.speed
+        if self.rect.top > 600:
+            self.rect.y = random.randint(-100, -50)
+            self.rect.x = random.randint(0, 750)
+
+class Bullet(pygame.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((5, 10))
+        self.image.fill(WHITE)
+        self.rect = self.image.get_rect(center=(x, y))
+        self.speed = 5
+
+    def update(self):
+        self.rect.y -= self.speed
+        if self.rect.bottom < 0:
+            self.kill()
+
+# Sprite groups
+all_sprites = pygame.sprite.Group()
+enemies = pygame.sprite.Group()
+bullets = pygame.sprite.Group()
+
+# Create player
+player = Player()
+all_sprites.add(player)
+
+# Create enemies
+for i in range(10):
+    enemy = Enemy()
+    all_sprites.add(enemy)
+    enemies.add(enemy)
+
 # Game loop
 running = True
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE:
+                bullet = Bullet(player.rect.centerx, player.rect.top)
+                all_sprites.add(bullet)
+                bullets.add(bullet)
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
-    if keys[pygame.K_LEFT]:
-        # Move left
-        pass
-    if keys[pygame.K_RIGHT]:
-        # Move right
-        pass
-    if keys[pygame.K_SPACE]:
-        # Fire bullet
-        pass
+    player.update(keys)
 
     # Update game state
+    all_sprites.update()
+
+    # Collision detection
+    hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
+
     # Render game
     screen.fill((0, 0, 0))
+    all_sprites.draw(screen)
     pygame.display.flip()
 
 pygame.quit()
