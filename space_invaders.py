@@ -32,13 +32,15 @@ class Enemy(pygame.sprite.Sprite):
         self.image = pygame.Surface((50, 50))
         self.image.fill(WHITE)
         self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
-        self.speed = 1
+        self.speed_x = 1
+        self.speed_y = 0
 
     def update(self):
-        self.rect.y += self.speed
-        if self.rect.top > 600:
-            self.rect.y = random.randint(-100, -50)
-            self.rect.x = random.randint(0, 750)
+        self.rect.x += self.speed_x
+        self.rect.y += self.speed_y
+        if self.rect.right > 800 or self.rect.left < 0:
+            self.speed_x = -self.speed_x
+            self.rect.y += 50
 
 class Bullet(pygame.sprite.Sprite):
     def __init__(self, x, y):
