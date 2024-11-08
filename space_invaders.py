@@ -18,7 +18,7 @@ class Player(pygame.sprite.Sprite):
         self.image = pygame.Surface((50, 50), pygame.SRCALPHA)
         pygame.draw.polygon(self.image, (255, 255, 0), [(25, 0), (50, 50), (0, 50)])  # Yellow triangle
         self.rect = self.image.get_rect(center=(400, 550))
-        self.speed = 5
+        self.speed = 2.5  # Reduced by 50%
 
     def update(self, keys):
         if keys[pygame.K_LEFT] and self.rect.left > 0:
@@ -32,7 +32,7 @@ class Enemy(pygame.sprite.Sprite):
         self.image = pygame.Surface((50, 50))
         self.image.fill(WHITE)
         self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
-        self.speed_x = 1
+        self.speed_x = 0.5  # Reduced by 50%
         self.speed_y = 0
 
     def update(self):
@@ -48,7 +48,7 @@ class Bullet(pygame.sprite.Sprite):
         self.image = pygame.Surface((5, 10))
         self.image.fill(WHITE)
         self.rect = self.image.get_rect(center=(x, y))
-        self.speed = 5
+        self.speed = 2.5  # Reduced by 50%
 
     def update(self):
         self.rect.y -= self.speed
