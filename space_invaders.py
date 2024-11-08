@@ -15,8 +15,8 @@ WHITE = (255, 255, 255)
 class Player(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        self.image = pygame.Surface((50, 50))
-        self.image.fill((255, 0, 0))  # Red color
+        self.image = pygame.Surface((50, 50), pygame.SRCALPHA)
+        pygame.draw.polygon(self.image, (255, 255, 0), [(25, 0), (50, 50), (0, 50)])  # Yellow triangle
         self.rect = self.image.get_rect(center=(400, 550))
         self.speed = 5
 
