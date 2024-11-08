@@ -29,8 +29,8 @@ class Player(pygame.sprite.Sprite):
 class Enemy(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        self.image = pygame.Surface((50, 50))
-        self.image.fill(WHITE)
+        self.image = pygame.Surface((50, 25), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 50, 25))  # Red ellipse
         self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
         self.speed_x = 1  # Revert to original speed
         self.speed_y = 0
