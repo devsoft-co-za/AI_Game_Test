@@ -32,7 +32,7 @@ class Enemy(pygame.sprite.Sprite):
         self.image = pygame.Surface((50, 50))
         self.image.fill(WHITE)
         self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
-        self.speed_x = 0.5  # Reduced by 50%
+        self.speed_x = 1  # Revert to original speed
         self.speed_y = 0
 
     def update(self):
