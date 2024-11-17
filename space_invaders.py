@@ -30,7 +30,11 @@ class Enemy(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
         self.image = pygame.Surface((50, 25), pygame.SRCALPHA)
-        pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 50, 25))  # Red ellipse
+        pygame.draw.rect(self.image, (255, 0, 0), (20, 0, 10, 5))  # Top rectangle
+        pygame.draw.rect(self.image, (255, 0, 0), (10, 5, 30, 5))  # Middle rectangle
+        pygame.draw.rect(self.image, (255, 0, 0), (0, 10, 50, 5))  # Bottom rectangle
+        pygame.draw.circle(self.image, (255, 0, 0), (15, 10), 5)  # Left circle
+        pygame.draw.circle(self.image, (255, 0, 0), (35, 10), 5)  # Right circle
         self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
         self.speed_x = 1  # Revert to original speed
         self.speed_y = 0
