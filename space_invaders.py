@@ -101,6 +101,14 @@ while running:
     # Collision detection
     hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
 
+    # Check for player collision with enemies
+    if pygame.sprite.spritecollideany(player, enemies):
+        end_screen_text = pygame.font.SysFont(None, 74).render("Game Over", True, WHITE)
+        screen.blit(end_screen_text, (300, 300))
+        pygame.display.flip()
+        pygame.time.wait(3000)
+        running = False
+
     # Check if all enemies are destroyed
     if not enemies:
         end_screen_text = pygame.font.SysFont(None, 74).render("All Enemies Destroyed!", True, WHITE)
