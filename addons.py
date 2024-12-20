@@ -1,7 +1,7 @@
 # addons.py
 
 def hello_world():
-    print("Hello, Universe!")
+    print("Hello, World!")
 
 # Example usage
 if __name__ == "__main__":

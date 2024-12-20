@@ -46,6 +46,23 @@ class Enemy(pygame.sprite.Sprite):
             self.speed_x = -self.speed_x
             self.rect.y += 50
 
+class OvalEnemy(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((60, 30), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 60, 30))  # Green oval
+        self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(50, 100)))
+        self.fire_rate = 2000  # Fire every 2 seconds
+        self.last_fired = pygame.time.get_ticks()
+
+    def update(self, bullets):
+        now = pygame.time.get_ticks()
+        if now - self.last_fired > self.fire_rate:
+            self.last_fired = now
+            bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+            bullets.add(bullet)
+            all_sprites.add(bullet)
+
 class Bullet(pygame.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
@@ -59,10 +76,25 @@ class Bullet(pygame.sprite.Sprite):
         if self.rect.bottom < 0:
             self.kill()
 
+class EnemyBullet(pygame.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((5, 10))
+        self.image.fill((0, 255, 0))  # Green bullet
+        self.rect = self.image.get_rect(center=(x, y))
+        self.speed = 2
+
+    def update(self):
+        self.rect.y += self.speed
+        if self.rect.top > 600:
+            self.kill()
+
 # Sprite groups
 all_sprites = pygame.sprite.Group()
 enemies = pygame.sprite.Group()
+oval_enemies = pygame.sprite.Group()
 bullets = pygame.sprite.Group()
+enemy_bullets = pygame.sprite.Group()
 
 # Create player
 player = Player()
@@ -73,6 +105,12 @@ for i in range(10):
     enemy = Enemy()
     all_sprites.add(enemy)
     enemies.add(enemy)
+
+# Create oval enemies
+for i in range(3):
+    oval_enemy = OvalEnemy()
+    all_sprites.add(oval_enemy)
+    oval_enemies.add(oval_enemy)
 
 # Game loop
 running = True
@@ -91,18 +129,22 @@ while running:
     player.update(keys)
 
     # Update game state
-    keys = pygame.key.get_pressed()
     for sprite in all_sprites:
         if isinstance(sprite, Player):
             sprite.update(keys)
+        elif isinstance(sprite, OvalEnemy):
+            sprite.update(enemy_bullets)
         else:
             sprite.update()
 
     # Collision detection
     hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
+    hits_oval = pygame.sprite.groupcollide(bullets, oval_enemies, True, True)
 
-    # Check for player collision with enemies
-    if pygame.sprite.spritecollideany(player, enemies):
+    # Check for player collision with enemies or enemy bullets
+    if pygame.sprite.spritecollideany(player, enemies) or \
+       pygame.sprite.spritecollideany(player, enemy_bullets) or \
+       pygame.sprite.spritecollideany(player, oval_enemies):
         end_screen_text = pygame.font.SysFont(None, 74).render("Game Over", True, WHITE)
         screen.blit(end_screen_text, (300, 300))
         pygame.display.flip()
@@ -110,7 +152,7 @@ while running:
         running = False
 
     # Check if all enemies are destroyed
-    if not enemies:
+    if not enemies and not oval_enemies:
         end_screen_text = pygame.font.SysFont(None, 74).render("All Enemies Destroyed!", True, WHITE)
         screen.blit(end_screen_text, (200, 300))
         pygame.display.flip()
