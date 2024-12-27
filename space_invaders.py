@@ -209,6 +209,14 @@ while running:
         player.kill()
         game_over = True
 
+    # Handle game over state
+    if game_over and not any(isinstance(s, Explosion) for s in all_sprites):
+        end_screen_text = pygame.font.SysFont(None, 74).render("Game Over", True, WHITE)
+        screen.blit(end_screen_text, (300, 300))
+        pygame.display.flip()
+        pygame.time.wait(3000)
+        running = False
+
     # Check if all enemies are destroyed
     if not enemies and not oval_enemies and not any(isinstance(s, Explosion) for s in all_sprites):
         end_screen_text = pygame.font.SysFont(None, 74).render("All Enemies Destroyed!", True, WHITE)
