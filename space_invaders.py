@@ -184,6 +184,8 @@ while running:
             sprite.update(keys, dt)
         elif isinstance(sprite, OvalEnemy):
             sprite.update(enemy_bullets, dt)
+        elif isinstance(sprite, Explosion):
+            sprite.update()
         else:
             sprite.update(dt)
 
