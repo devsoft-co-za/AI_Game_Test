@@ -19,6 +19,8 @@ class Player(pygame.sprite.Sprite):
         pygame.draw.polygon(self.image, (255, 255, 0), [(25, 0), (50, 50), (0, 50)])  # Yellow triangle
         self.rect = self.image.get_rect(center=(400, 550))
         self.speed = 5  # Reduced by 50%
+        self.fire_cooldown = 200  # 200ms = 0.2 seconds
+        self.last_shot = 0
 
     def update(self, keys, dt):
         if keys[pygame.K_LEFT] and self.rect.left > 0:
@@ -50,18 +52,30 @@ class OvalEnemy(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
         self.image = pygame.Surface((60, 30), pygame.SRCALPHA)
-        pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 60, 30))  # Green oval
+        pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 60, 30))
         self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(50, 100)))
-        self.fire_rate = 2000  # Fire every 2 seconds
+        self.speed_x = 0.5  # Slower than red enemies
+        self.fire_rate = random.randint(1500, 3000)  # Random fire rate between 1.5-3 seconds
         self.last_fired = pygame.time.get_ticks()
+        self.move_direction = 1  # 1 for right, -1 for left
 
-    def update(self, bullets):
+    def update(self, bullets, dt):
+        # Movement
+        self.rect.x += self.speed_x * self.move_direction * dt
+        if self.rect.right > 800:
+            self.move_direction = -1
+        elif self.rect.left < 0:
+            self.move_direction = 1
+            
+        # Firing
         now = pygame.time.get_ticks()
         if now - self.last_fired > self.fire_rate:
             self.last_fired = now
             bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
             bullets.add(bullet)
             all_sprites.add(bullet)
+            # Set new random fire rate for next shot
+            self.fire_rate = random.randint(1500, 3000)
 
 class Bullet(pygame.sprite.Sprite):
     def __init__(self, x, y):
@@ -125,10 +139,12 @@ while running:
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE:
+            now = pygame.time.get_ticks()
+            if event.key == pygame.K_SPACE and now - player.last_shot > player.fire_cooldown:
                 bullet = Bullet(player.rect.centerx, player.rect.top)
                 all_sprites.add(bullet)
                 bullets.add(bullet)
+                player.last_shot = now
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
@@ -139,7 +155,7 @@ while running:
         if isinstance(sprite, Player):
             sprite.update(keys, dt)
         elif isinstance(sprite, OvalEnemy):
-            sprite.update(enemy_bullets)
+            sprite.update(enemy_bullets, dt)
         else:
             sprite.update(dt)
 
