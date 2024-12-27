@@ -20,11 +20,11 @@ class Player(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(center=(400, 550))
         self.speed = 2.5  # Reduced by 50%
 
-    def update(self, keys):
+    def update(self, keys, dt):
         if keys[pygame.K_LEFT] and self.rect.left > 0:
-            self.rect.x -= self.speed
+            self.rect.x -= self.speed * dt
         if keys[pygame.K_RIGHT] and self.rect.right < 800:
-            self.rect.x += self.speed
+            self.rect.x += self.speed * dt
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(self):
@@ -39,9 +39,9 @@ class Enemy(pygame.sprite.Sprite):
         self.speed_x = 1  # Revert to original speed
         self.speed_y = 0
 
-    def update(self):
-        self.rect.x += self.speed_x
-        self.rect.y += self.speed_y
+    def update(self, dt):
+        self.rect.x += self.speed_x * dt
+        self.rect.y += self.speed_y * dt
         if self.rect.right > 800 or self.rect.left < 0:
             self.speed_x = -self.speed_x
             self.rect.y += 50
@@ -71,8 +71,8 @@ class Bullet(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(center=(x, y))
         self.speed = 2.5  # Reduced by 50%
 
-    def update(self):
-        self.rect.y -= self.speed
+    def update(self, dt):
+        self.rect.y -= self.speed * dt
         if self.rect.bottom < 0:
             self.kill()
 
@@ -84,8 +84,8 @@ class EnemyBullet(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(center=(x, y))
         self.speed = 2
 
-    def update(self):
-        self.rect.y += self.speed
+    def update(self, dt):
+        self.rect.y += self.speed * dt
         if self.rect.top > 600:
             self.kill()
 
@@ -112,9 +112,15 @@ for i in range(3):
     all_sprites.add(oval_enemy)
     oval_enemies.add(oval_enemy)
 
+# Game clock and FPS
+clock = pygame.time.Clock()
+FPS = 60  # Target frames per second
+
 # Game loop
 running = True
 while running:
+    dt = clock.tick(FPS) / 16.67  # Normalize to ~1 at 60 FPS
+    
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
@@ -126,16 +132,16 @@ while running:
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
-    player.update(keys)
+    player.update(keys, dt)
 
     # Update game state
     for sprite in all_sprites:
         if isinstance(sprite, Player):
-            sprite.update(keys)
+            sprite.update(keys, dt)
         elif isinstance(sprite, OvalEnemy):
             sprite.update(enemy_bullets)
         else:
-            sprite.update()
+            sprite.update(dt)
 
     # Collision detection
     hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
