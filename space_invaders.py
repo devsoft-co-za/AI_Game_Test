@@ -2,8 +2,36 @@ import pygame
 import sys
 import random
 
-# Initialize Pygame
+# Initialize Pygame and mixer
 pygame.init()
+pygame.mixer.init()
+
+def generate_bullet_sound():
+    sound = pygame.sndarray.make_sound(
+        (32767 * 0.3 * pygame.sndarray.samples(pygame.mixer.Sound(buffer=44100))
+         * pygame.mixer.Sound(buffer=44100).make_sound(440, 0.1).get_raw()
+         ).astype(pygame.sndarray.array_type)
+    )
+    sound.set_volume(0.3)
+    return sound
+
+def generate_explosion_sound():
+    sound = pygame.sndarray.make_sound(
+        (32767 * 0.5 * pygame.sndarray.samples(pygame.mixer.Sound(buffer=44100))
+         * pygame.mixer.Sound(buffer=44100).make_sound(220, 0.3).get_raw()
+         ).astype(pygame.sndarray.array_type)
+    )
+    sound.set_volume(0.5)
+    return sound
+
+def generate_game_over_sound():
+    sound = pygame.sndarray.make_sound(
+        (32767 * 0.7 * pygame.sndarray.samples(pygame.mixer.Sound(buffer=44100))
+         * pygame.mixer.Sound(buffer=44100).make_sound(110, 0.5).get_raw()
+         ).astype(pygame.sndarray.array_type)
+    )
+    sound.set_volume(0.7)
+    return sound
 
 # Set up display
 screen = pygame.display.set_mode((800, 600))
@@ -74,6 +102,7 @@ class OvalEnemy(pygame.sprite.Sprite):
             bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
             bullets.add(bullet)
             all_sprites.add(bullet)
+            generate_bullet_sound().play()
             # Set new random fire rate for next shot
             self.fire_rate = random.randint(1500, 3000)
 
@@ -173,6 +202,7 @@ while running:
                 all_sprites.add(bullet)
                 bullets.add(bullet)
                 player.last_shot = now
+                generate_bullet_sound().play()
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
@@ -194,11 +224,13 @@ while running:
     for enemy in hits:
         explosion = Explosion(enemy.rect.center, (255, 0, 0))
         all_sprites.add(explosion)
+        generate_explosion_sound().play()
 
     hits_oval = pygame.sprite.groupcollide(bullets, oval_enemies, True, True)
     for oval_enemy in hits_oval:
         explosion = Explosion(oval_enemy.rect.center, (0, 255, 0))
         all_sprites.add(explosion)
+        generate_explosion_sound().play()
 
     # Check for player collision
     player_collision = (pygame.sprite.spritecollideany(player, enemies) or
@@ -208,11 +240,13 @@ while running:
     if player_collision:
         explosion = Explosion(player.rect.center, (255, 255, 0))
         all_sprites.add(explosion)
+        generate_explosion_sound().play()
         player.kill()
         game_over = True
 
     # Handle game over state
     if game_over and not any(isinstance(s, Explosion) for s in all_sprites):
+        generate_game_over_sound().play()
         end_screen_text = pygame.font.SysFont(None, 74).render("Game Over", True, WHITE)
         screen.blit(end_screen_text, (300, 300))
         pygame.display.flip()
