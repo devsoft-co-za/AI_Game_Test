@@ -1,23 +1,40 @@
 import pygame
 import sys
 import random
+import math
 
 # Initialize Pygame and mixer
 pygame.init()
 pygame.mixer.init()
 
 def generate_bullet_sound():
-    sound = pygame.mixer.Sound(buffer=44100)
+    # Create a simple beep sound
+    frequency = 440  # A4 note
+    duration = 100  # milliseconds
+    sample_rate = 44100
+    samples = int(sample_rate * duration / 1000)
+    wave = [int(32767 * 0.5 * math.sin(2 * math.pi * frequency * x / sample_rate)) for x in range(samples)]
+    sound = pygame.mixer.Sound(buffer=bytes(wave))
     sound.set_volume(0.3)
     return sound
 
 def generate_explosion_sound():
-    sound = pygame.mixer.Sound(buffer=44100)
+    # Create a noise-like sound
+    duration = 200  # milliseconds
+    sample_rate = 44100
+    samples = int(sample_rate * duration / 1000)
+    wave = [int(32767 * 0.5 * random.random()) for x in range(samples)]
+    sound = pygame.mixer.Sound(buffer=bytes(wave))
     sound.set_volume(0.5)
     return sound
 
 def generate_game_over_sound():
-    sound = pygame.mixer.Sound(buffer=44100)
+    # Create a descending tone
+    duration = 500  # milliseconds
+    sample_rate = 44100
+    samples = int(sample_rate * duration / 1000)
+    wave = [int(32767 * 0.5 * math.sin(2 * math.pi * (440 - 440 * x/samples) * x / sample_rate)) for x in range(samples)]
+    sound = pygame.mixer.Sound(buffer=bytes(wave))
     sound.set_volume(0.7)
     return sound
 
