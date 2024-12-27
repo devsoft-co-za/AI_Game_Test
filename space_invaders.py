@@ -7,29 +7,17 @@ pygame.init()
 pygame.mixer.init()
 
 def generate_bullet_sound():
-    sound = pygame.sndarray.make_sound(
-        (32767 * 0.3 * pygame.sndarray.samples(pygame.mixer.Sound(buffer=44100))
-         * pygame.mixer.Sound(buffer=44100).make_sound(440, 0.1).get_raw()
-         ).astype(pygame.sndarray.array_type)
-    )
+    sound = pygame.mixer.Sound(buffer=44100)
     sound.set_volume(0.3)
     return sound
 
 def generate_explosion_sound():
-    sound = pygame.sndarray.make_sound(
-        (32767 * 0.5 * pygame.sndarray.samples(pygame.mixer.Sound(buffer=44100))
-         * pygame.mixer.Sound(buffer=44100).make_sound(220, 0.3).get_raw()
-         ).astype(pygame.sndarray.array_type)
-    )
+    sound = pygame.mixer.Sound(buffer=44100)
     sound.set_volume(0.5)
     return sound
 
 def generate_game_over_sound():
-    sound = pygame.sndarray.make_sound(
-        (32767 * 0.7 * pygame.sndarray.samples(pygame.mixer.Sound(buffer=44100))
-         * pygame.mixer.Sound(buffer=44100).make_sound(110, 0.5).get_raw()
-         ).astype(pygame.sndarray.array_type)
-    )
+    sound = pygame.mixer.Sound(buffer=44100)
     sound.set_volume(0.7)
     return sound
 
