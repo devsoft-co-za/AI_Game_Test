@@ -18,7 +18,7 @@ class Player(pygame.sprite.Sprite):
         self.image = pygame.Surface((50, 50), pygame.SRCALPHA)
         pygame.draw.polygon(self.image, (255, 255, 0), [(25, 0), (50, 50), (0, 50)])  # Yellow triangle
         self.rect = self.image.get_rect(center=(400, 550))
-        self.speed = 2.5  # Reduced by 50%
+        self.speed = 5  # Reduced by 50%
 
     def update(self, keys, dt):
         if keys[pygame.K_LEFT] and self.rect.left > 0:
