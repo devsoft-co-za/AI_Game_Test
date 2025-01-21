@@ -44,6 +44,17 @@ pygame.display.set_caption("Space Invaders")
 
 # Colors
 WHITE = (255, 255, 255)
+BLUE = (0, 0, 255)
+GREEN = (0, 255, 0)
+
+# Fonts
+FONT_LARGE = pygame.font.SysFont(None, 74)
+FONT_SMALL = pygame.font.SysFont(None, 36)
+
+# Game state
+game_state = "start"
+current_level = 1
+MAX_LEVELS = 10
 
 class Player(pygame.sprite.Sprite):
     def __init__(self):
@@ -70,7 +81,7 @@ class Enemy(pygame.sprite.Sprite):
         pygame.draw.rect(self.image, (255, 0, 0), (0, 10, 50, 5))  # Bottom rectangle
         pygame.draw.circle(self.image, (255, 0, 0), (15, 10), 5)  # Left circle
         pygame.draw.circle(self.image, (255, 0, 0), (35, 10), 5)  # Right circle
-        self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(-100, -50)))
+        self.rect = self.image.get_rect(center=(random.randint(50, 750), random.randint(50, 150)))
         self.speed_x = 1  # Revert to original speed
         self.speed_y = 0
 
@@ -175,17 +186,73 @@ enemy_bullets = pygame.sprite.Group()
 player = Player()
 all_sprites.add(player)
 
-# Create enemies
-for i in range(10):
-    enemy = Enemy()
-    all_sprites.add(enemy)
-    enemies.add(enemy)
+def create_enemies(level):
+    """Create enemy groups with scaling difficulty based on level"""
+    enemies = pygame.sprite.Group()
+    # Base counts increase with level
+    red_count = 10 + level * 2
+    oval_count = 3 + level // 2
+    
+    for _ in range(red_count):
+        enemy = Enemy()
+        # Scale speed with level
+        enemy.speed_x = 1 + 0.1 * level
+        enemies.add(enemy)
+    
+    for _ in range(oval_count):
+        oval = OvalEnemy()
+        oval.speed_x = 0.5 + 0.05 * level
+        oval.fire_rate = max(1000, 3000 - 200 * level)
+        oval_enemies.add(oval)
+    
+    return enemies
+
+# Create initial enemies
+enemies = create_enemies(current_level)
+all_sprites.add(enemies)
 
 # Create oval enemies
 for i in range(3):
     oval_enemy = OvalEnemy()
     all_sprites.add(oval_enemy)
     oval_enemies.add(oval_enemy)
+
+def show_start_screen():
+    screen.fill((0, 0, 0))
+    title = FONT_LARGE.render("SPACE INVADERS", True, WHITE)
+    story = [
+        "The year is 2142. Alien forces have breached",
+        "Earth's defenses. As humanity's last hope,",
+        "you must pilot the experimental X-17 Thunderbolt",
+        "through waves of alien invaders. Survive 10 levels",
+        "to save our planet!",
+        "",
+        "Press any key to begin..."
+    ]
+    
+    screen.blit(title, (200, 100))
+    y = 200
+    for line in story:
+        text = FONT_SMALL.render(line, True, WHITE)
+        screen.blit(text, (100, y))
+        y += 40
+    pygame.display.flip()
+
+def show_level_transition():
+    screen.fill((0, 0, 0))
+    text = FONT_LARGE.render(f"Level {current_level} Cleared!", True, GREEN)
+    screen.blit(text, (200, 250))
+    text = FONT_SMALL.render("Press any key to continue...", True, WHITE)
+    screen.blit(text, (280, 350))
+    pygame.display.flip()
+
+def show_victory_screen():
+    screen.fill((0, 0, 0))
+    text = FONT_LARGE.render("EARTH SAVED!", True, GREEN)
+    screen.blit(text, (250, 250))
+    text = FONT_SMALL.render("You've defeated the alien threat!", True, WHITE)
+    screen.blit(text, (220, 350))
+    pygame.display.flip()
 
 # Game clock and FPS
 clock = pygame.time.Clock()
@@ -195,19 +262,42 @@ FPS = 60  # Target frames per second
 running = True
 game_over = False
 while running:
-    dt = clock.tick(FPS) / 16.67  # Normalize to ~1 at 60 FPS
+    dt = clock.tick(FPS) / 16.67
     
+    # Event handling
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.KEYDOWN:
-            now = pygame.time.get_ticks()
-            if event.key == pygame.K_SPACE and now - player.last_shot > player.fire_cooldown:
-                bullet = Bullet(player.rect.centerx, player.rect.top)
-                all_sprites.add(bullet)
-                bullets.add(bullet)
-                player.last_shot = now
-                generate_bullet_sound().play()
+            if game_state == "start":
+                game_state = "playing"
+            elif game_state == "level_complete" and current_level < MAX_LEVELS:
+                current_level += 1
+                game_state = "playing"
+                # Reset game state for new level
+                all_sprites.empty()
+                enemies = create_enemies(current_level)
+                oval_enemies = pygame.sprite.Group()
+                bullets = pygame.sprite.Group()
+                enemy_bullets = pygame.sprite.Group()
+                player = Player()
+                all_sprites.add(player)
+                all_sprites.add(enemies)
+                for _ in range(3 + current_level // 2):
+                    oval_enemy = OvalEnemy()
+                    all_sprites.add(oval_enemy)
+                    oval_enemies.add(oval_enemy)
+            elif game_state == "victory":
+                running = False
+            
+            if game_state == "playing":
+                now = pygame.time.get_ticks()
+                if event.key == pygame.K_SPACE and now - player.last_shot > player.fire_cooldown:
+                    bullet = Bullet(player.rect.centerx, player.rect.top)
+                    all_sprites.add(bullet)
+                    bullets.add(bullet)
+                    player.last_shot = now
+                    generate_bullet_sound().play()
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
@@ -252,19 +342,32 @@ while running:
     # Handle game over state
     if game_over and not any(isinstance(s, Explosion) for s in all_sprites):
         generate_game_over_sound().play()
-        end_screen_text = pygame.font.SysFont(None, 74).render("Game Over", True, WHITE)
-        screen.blit(end_screen_text, (300, 300))
-        pygame.display.flip()
-        pygame.time.wait(3000)
-        running = False
+        game_state = "start"  # Reset to start screen
+        current_level = 1
+        all_sprites.empty()
+        enemies = create_enemies(current_level)
+        oval_enemies = pygame.sprite.Group()
+        bullets = pygame.sprite.Group()
+        enemy_bullets = pygame.sprite.Group()
+        player = Player()
+        all_sprites.add(player)
+        all_sprites.add(enemies)
+        for _ in range(3):
+            oval_enemy = OvalEnemy()
+            all_sprites.add(oval_enemy)
+            oval_enemies.add(oval_enemy)
+        game_over = False
 
     # Check if all enemies are destroyed
-    if not enemies and not oval_enemies and not any(isinstance(s, Explosion) for s in all_sprites):
-        end_screen_text = pygame.font.SysFont(None, 74).render("All Enemies Destroyed!", True, WHITE)
-        screen.blit(end_screen_text, (200, 300))
-        pygame.display.flip()
-        pygame.time.wait(3000)
-        running = False
+    if game_state == "playing" and not enemies and not oval_enemies and not any(isinstance(s, Explosion) for s in all_sprites):
+        if current_level == MAX_LEVELS:
+            game_state = "victory"
+            show_victory_screen()
+            pygame.time.wait(2000)
+            running = False
+        else:
+            game_state = "level_complete"
+            show_level_transition()
 
     # Render game
     screen.fill((0, 0, 0))
