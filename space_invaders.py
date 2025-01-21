@@ -102,37 +102,6 @@ class Enemy(pygame.sprite.Sprite):
             self.speed_x = -self.speed_x
             self.rect.y += 50
 
-class FinalBoss(OvalEnemy):
-    def __init__(self):
-        super().__init__()
-        self.image = pygame.Surface((100, 50), pygame.SRCALPHA)
-        pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 100, 50))
-        self.rect = self.image.get_rect(center=(400, 50))
-        self.speed_x = 1.5  # Faster horizontal speed
-        self.speed_y = 0.8  # Vertical movement speed
-        self.fire_rate = 500  # Faster shooting (ms)
-        self.move_direction = 1
-
-    def update(self, bullets, dt):
-        # Horizontal movement with vertical descent
-        self.rect.x += self.speed_x * self.move_direction * dt
-        self.rect.y += self.speed_y * dt
-        
-        if self.rect.right > 800 or self.rect.left < 0:
-            self.move_direction *= -1
-            self.rect.y += 30  # Faster downward push on wall hit
-
-        # Shooting logic
-        now = pygame.time.get_ticks()
-        if now - self.last_fired > self.fire_rate:
-            self.last_fired = now
-            for angle in [-30, 0, 30]:  # Spread shot
-                bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
-                bullet.speed = 3
-                bullets.add(bullet)
-                all_sprites.add(bullet)
-            generate_bullet_sound().play()
-
 class OvalEnemy(pygame.sprite.Sprite):
     """
     Advanced enemy type that moves horizontally and fires projectiles.
@@ -230,6 +199,37 @@ class EnemyBullet(pygame.sprite.Sprite):
         self.rect.y += self.speed * dt
         if self.rect.top > 600:
             self.kill()
+
+class FinalBoss(OvalEnemy):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((100, 50), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 100, 50))
+        self.rect = self.image.get_rect(center=(400, 50))
+        self.speed_x = 1.5  # Faster horizontal speed
+        self.speed_y = 0.8  # Vertical movement speed
+        self.fire_rate = 500  # Faster shooting (ms)
+        self.move_direction = 1
+
+    def update(self, bullets, dt):
+        # Horizontal movement with vertical descent
+        self.rect.x += self.speed_x * self.move_direction * dt
+        self.rect.y += self.speed_y * dt
+        
+        if self.rect.right > 800 or self.rect.left < 0:
+            self.move_direction *= -1
+            self.rect.y += 30  # Faster downward push on wall hit
+
+        # Shooting logic
+        now = pygame.time.get_ticks()
+        if now - self.last_fired > self.fire_rate:
+            self.last_fired = now
+            for angle in [-30, 0, 30]:  # Spread shot
+                bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                bullet.speed = 3
+                bullets.add(bullet)
+                all_sprites.add(bullet)
+            generate_bullet_sound().play()
 
 # Sprite groups
 all_sprites = pygame.sprite.Group()
