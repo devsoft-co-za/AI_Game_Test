@@ -271,6 +271,16 @@ def show_level_transition():
     screen.blit(text, (280, 350))
     pygame.display.flip()
 
+def show_defeat_screen():
+    screen.fill((0, 0, 0))
+    text = FONT_LARGE.render("MISSION FAILED", True, (255, 0, 0))
+    screen.blit(text, (200, 250))
+    text = FONT_SMALL.render("The aliens have overwhelmed our defenses!", True, WHITE)
+    screen.blit(text, (150, 350))
+    text = FONT_SMALL.render("Press any key to try again...", True, WHITE)
+    screen.blit(text, (250, 400))
+    pygame.display.flip()
+
 def show_victory_screen():
     screen.fill((0, 0, 0))
     text = FONT_LARGE.render("EARTH SAVED!", True, GREEN)
@@ -347,8 +357,17 @@ while running:
                 enemy_bullets = pygame.sprite.Group()
                 player = Player()
                 all_sprites.add(player, enemies)
-            elif game_state == "victory":
-                running = False
+            elif game_state in ("victory", "game_over"):
+                # Reset game state
+                game_state = "start"
+                current_level = 1
+                all_sprites.empty()
+                enemies = create_enemies(current_level)
+                oval_enemies = pygame.sprite.Group()
+                bullets = pygame.sprite.Group()
+                enemy_bullets = pygame.sprite.Group()
+                player = Player()
+                all_sprites.add(player, enemies)
             
             if game_state == "playing":
                 now = pygame.time.get_ticks()
@@ -402,7 +421,7 @@ while running:
     # Handle game over state
     if game_over and not any(isinstance(s, Explosion) for s in all_sprites):
         generate_game_over_sound().play()
-        game_state = "start"  # Reset to start screen
+        game_state = "game_over"  # Transition to game over screen
         current_level = 1
         all_sprites.empty()
         enemies = create_enemies(current_level)
@@ -439,6 +458,8 @@ while running:
         show_level_transition()
     elif game_state == "victory":
         show_victory_screen()
+    elif game_state == "game_over":
+        show_defeat_screen()
     
     pygame.display.flip()
 
