@@ -430,16 +430,24 @@ while running:
         all_sprites.add(player, enemies, oval_enemies)
         game_over = False
 
-    # Check if all enemies are destroyed
-    if game_state == "playing" and not enemies and not oval_enemies and not any(isinstance(s, Explosion) for s in all_sprites):
-        if current_level == MAX_LEVELS:
-            game_state = "victory"
-            show_victory_screen()
-            pygame.time.wait(2000)
-            running = False
-        else:
-            game_state = "level_complete"
-            show_level_transition()
+    # Robust check for level completion
+    if game_state == "playing":
+        # Verify all enemy types are gone
+        enemies_gone = not any(sprites for sprites in [enemies, oval_enemies])
+        # Check for remaining enemy bullets
+        bullets_gone = not enemy_bullets
+        # Ensure no explosions are active
+        explosions_gone = not any(isinstance(s, Explosion) for s in all_sprites)
+        # Final check for any remaining enemies in sprite group
+        no_enemies_left = not any(isinstance(s, (Enemy, OvalEnemy)) for s in all_sprites)
+        
+        if all([enemies_gone, bullets_gone, explosions_gone, no_enemies_left]):
+            if current_level == MAX_LEVELS:
+                game_state = "victory"
+                show_victory_screen()
+            else:
+                game_state = "level_complete"
+                show_level_transition()
 
     # Render appropriate screen
     if game_state == "playing":
