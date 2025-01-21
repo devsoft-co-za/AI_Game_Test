@@ -362,12 +362,11 @@ while running:
                 game_state = "start"
                 current_level = 1
                 all_sprites.empty()
-                enemies = create_enemies(current_level)
-                oval_enemies = pygame.sprite.Group()
+                enemies, oval_enemies = create_enemies(current_level)
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
                 player = Player()
-                all_sprites.add(player, enemies)
+                all_sprites.add(player, enemies, oval_enemies)
             
             if game_state == "playing":
                 now = pygame.time.get_ticks()
