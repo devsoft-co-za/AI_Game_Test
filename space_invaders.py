@@ -57,6 +57,16 @@ current_level = 1
 MAX_LEVELS = 10
 
 class Player(pygame.sprite.Sprite):
+    """
+    Represents the player's spacecraft with movement and shooting capabilities.
+    
+    Attributes:
+        image (Surface): Triangular ship visualization
+        rect (Rect): Position and collision boundaries
+        speed (int): Horizontal movement speed
+        fire_cooldown (int): Minimum time between shots (ms)
+        last_shot (int): Timestamp of last fired bullet
+    """
     def __init__(self):
         super().__init__()
         self.image = pygame.Surface((50, 50), pygame.SRCALPHA)
@@ -81,7 +91,7 @@ class Enemy(pygame.sprite.Sprite):
         pygame.draw.rect(self.image, (255, 0, 0), (0, 10, 50, 5))  # Bottom rectangle
         pygame.draw.circle(self.image, (255, 0, 0), (15, 10), 5)  # Left circle
         pygame.draw.circle(self.image, (255, 0, 0), (35, 10), 5)  # Right circle
-        self.rect = self.image.get_rect(center=(random.randint(50, 750), random.randint(50, 150)))
+        self.rect = self.image.get_rect(center=(random.randint(50, 750), random.randint(50, 250)))  # Increased max y to 250
         self.speed_x = 1  # Revert to original speed
         self.speed_y = 0
 
@@ -93,11 +103,19 @@ class Enemy(pygame.sprite.Sprite):
             self.rect.y += 50
 
 class OvalEnemy(pygame.sprite.Sprite):
+    """
+    Advanced enemy type that moves horizontally and fires projectiles.
+    
+    Attributes:
+        image (Surface): Elliptical shape visualization
+        fire_rate (int): Base time between shots (ms)
+        move_direction (int): Current horizontal movement direction
+    """
     def __init__(self):
         super().__init__()
         self.image = pygame.Surface((60, 30), pygame.SRCALPHA)
         pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 60, 30))
-        self.rect = self.image.get_rect(center=(random.randint(0, 750), random.randint(50, 100)))
+        self.rect = self.image.get_rect(center=(random.randint(50, 750), random.randint(50, 200)))  # Adjusted y position
         self.speed_x = 0.5  # Slower than red enemies
         self.fire_rate = random.randint(1500, 3000)  # Random fire rate between 1.5-3 seconds
         self.last_fired = pygame.time.get_ticks()
@@ -136,6 +154,13 @@ class Bullet(pygame.sprite.Sprite):
             self.kill()
 
 class Explosion(pygame.sprite.Sprite):
+    """
+    Animated explosion effect when objects are destroyed.
+    
+    Attributes:
+        images (list): Sequence of expanding circle surfaces
+        animation_speed (int): Time between frame changes (ms)
+    """
     def __init__(self, center, color):
         super().__init__()
         self.images = []
@@ -252,6 +277,46 @@ def show_victory_screen():
     screen.blit(text, (250, 250))
     text = FONT_SMALL.render("You've defeated the alien threat!", True, WHITE)
     screen.blit(text, (220, 350))
+    
+    # Add fireworks animation
+    now = pygame.time.get_ticks()
+    if not hasattr(show_victory_screen, "fireworks"):
+        show_victory_screen.fireworks = []
+    
+    # Create new firework every 500ms
+    if len(show_victory_screen.fireworks) < 5 and now % 500 < 50:
+        show_victory_screen.fireworks.append({
+            "pos": [random.randint(100, 700), 600],
+            "color": (random.randint(0,255), random.randint(0,255), random.randint(0,255)),
+            "particles": []
+        })
+    
+    # Update and draw fireworks
+    for fw in show_victory_screen.fireworks[:]:
+        # Draw main shell
+        pygame.draw.circle(screen, fw["color"], (int(fw["pos"][0]), int(fw["pos"][1])), 5)
+        
+        # Add particles
+        if random.random() < 0.3:
+            fw["particles"].append({
+                "pos": fw["pos"][:],
+                "vel": [random.uniform(-3,3), random.uniform(-5,0)],
+                "life": 30
+            })
+        
+        # Update particles
+        for p in fw["particles"][:]:
+            p["pos"][0] += p["vel"][0]
+            p["pos"][1] += p["vel"][1]
+            p["life"] -= 1
+            pygame.draw.circle(screen, fw["color"], (int(p["pos"][0]), int(p["pos"][1])), 2)
+            if p["life"] <= 0:
+                fw["particles"].remove(p)
+        
+        fw["pos"][1] -= 2
+        if fw["pos"][1] < -20:
+            show_victory_screen.fireworks.remove(fw)
+    
     pygame.display.flip()
 
 # Game clock and FPS
@@ -281,12 +346,7 @@ while running:
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
                 player = Player()
-                all_sprites.add(player)
-                all_sprites.add(enemies)
-                for _ in range(3 + current_level // 2):
-                    oval_enemy = OvalEnemy()
-                    all_sprites.add(oval_enemy)
-                    oval_enemies.add(oval_enemy)
+                all_sprites.add(player, enemies)
             elif game_state == "victory":
                 running = False
             
@@ -369,9 +429,17 @@ while running:
             game_state = "level_complete"
             show_level_transition()
 
-    # Render game
-    screen.fill((0, 0, 0))
-    all_sprites.draw(screen)
+    # Render appropriate screen
+    if game_state == "playing":
+        screen.fill((0, 0, 0))
+        all_sprites.draw(screen)
+    elif game_state == "start":
+        show_start_screen()
+    elif game_state == "level_complete":
+        show_level_transition()
+    elif game_state == "victory":
+        show_victory_screen()
+    
     pygame.display.flip()
 
 pygame.quit()
