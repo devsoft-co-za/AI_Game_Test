@@ -1,0 +1,19 @@
+TODO: 
+
+## Bug fixes: 
+- enemy needs to be visible on screen from the start
+
+## Upgrades: 
+- Start screen (press a key to start) with short compelling story about aliens invading earth. 
+- After winning, press any key to move to the next level.
+- Interstitial screen saying press a key to advance to {level}.
+- 10 Levels (more enemies, different shape enemies, different enemy behaviour-eg faster).
+- End screen after 10'th level with graphics (computer generated fireworks visual).
+
+## General: 
+- all code to be documented. 
+- all code to be good quality.
+- Do not truncate or skip any code. 
+
+
+
