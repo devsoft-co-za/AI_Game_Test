@@ -54,7 +54,7 @@ FONT_SMALL = pygame.font.SysFont(None, 36)
 # Game state
 game_state = "start"
 current_level = 1
-MAX_LEVELS = 10
+MAX_LEVELS = 3  # Changed from 10
 
 class Player(pygame.sprite.Sprite):
     """
@@ -101,6 +101,37 @@ class Enemy(pygame.sprite.Sprite):
         if self.rect.right > 800 or self.rect.left < 0:
             self.speed_x = -self.speed_x
             self.rect.y += 50
+
+class FinalBoss(OvalEnemy):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((100, 50), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 100, 50))
+        self.rect = self.image.get_rect(center=(400, 50))
+        self.speed_x = 1.5  # Faster horizontal speed
+        self.speed_y = 0.8  # Vertical movement speed
+        self.fire_rate = 500  # Faster shooting (ms)
+        self.move_direction = 1
+
+    def update(self, bullets, dt):
+        # Horizontal movement with vertical descent
+        self.rect.x += self.speed_x * self.move_direction * dt
+        self.rect.y += self.speed_y * dt
+        
+        if self.rect.right > 800 or self.rect.left < 0:
+            self.move_direction *= -1
+            self.rect.y += 30  # Faster downward push on wall hit
+
+        # Shooting logic
+        now = pygame.time.get_ticks()
+        if now - self.last_fired > self.fire_rate:
+            self.last_fired = now
+            for angle in [-30, 0, 30]:  # Spread shot
+                bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                bullet.speed = 3
+                bullets.add(bullet)
+                all_sprites.add(bullet)
+            generate_bullet_sound().play()
 
 class OvalEnemy(pygame.sprite.Sprite):
     """
@@ -216,20 +247,24 @@ def create_enemies(level):
     enemies = pygame.sprite.Group()
     oval_enemies = pygame.sprite.Group()
     
-    # Base counts increase with level
-    red_count = 10 + level * 2
-    oval_count = 3 + level // 2
-    
-    for _ in range(red_count):
-        enemy = Enemy()
-        enemy.speed_x = 1 + 0.1 * level
-        enemies.add(enemy)
-    
-    for _ in range(oval_count):
-        oval = OvalEnemy()
-        oval.speed_x = 0.5 + 0.05 * level
-        oval.fire_rate = max(1000, 3000 - 200 * level)
-        oval_enemies.add(oval)
+    if level == 3:  # Final boss level
+        boss = FinalBoss()
+        oval_enemies.add(boss)
+    else:
+        # Base counts increase with level
+        red_count = 5 + level * 2  # Reduced initial count
+        oval_count = 1 + level  # Reduced oval enemies
+        
+        for _ in range(red_count):
+            enemy = Enemy()
+            enemy.speed_x = 1 + 0.2 * level  # Faster scaling
+            enemies.add(enemy)
+        
+        for _ in range(oval_count):
+            oval = OvalEnemy()
+            oval.speed_x = 0.7 + 0.1 * level  # Faster scaling
+            oval.fire_rate = max(800, 2500 - 300 * level)
+            oval_enemies.add(oval)
     
     return enemies, oval_enemies
 
