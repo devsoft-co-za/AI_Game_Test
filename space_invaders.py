@@ -214,13 +214,14 @@ all_sprites.add(player)
 def create_enemies(level):
     """Create enemy groups with scaling difficulty based on level"""
     enemies = pygame.sprite.Group()
+    oval_enemies = pygame.sprite.Group()
+    
     # Base counts increase with level
     red_count = 10 + level * 2
     oval_count = 3 + level // 2
     
     for _ in range(red_count):
         enemy = Enemy()
-        # Scale speed with level
         enemy.speed_x = 1 + 0.1 * level
         enemies.add(enemy)
     
@@ -230,11 +231,11 @@ def create_enemies(level):
         oval.fire_rate = max(1000, 3000 - 200 * level)
         oval_enemies.add(oval)
     
-    return enemies
+    return enemies, oval_enemies
 
 # Create initial enemies
-enemies = create_enemies(current_level)
-all_sprites.add(enemies)
+enemies, oval_enemies = create_enemies(current_level)
+all_sprites.add(enemies, oval_enemies)
 
 # Create oval enemies
 for i in range(3):
