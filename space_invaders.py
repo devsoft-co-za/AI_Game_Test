@@ -352,12 +352,11 @@ while running:
                 game_state = "playing"
                 # Reset game state for new level
                 all_sprites.empty()
-                enemies = create_enemies(current_level)
-                oval_enemies = pygame.sprite.Group()
+                enemies, oval_enemies = create_enemies(current_level)
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
                 player = Player()
-                all_sprites.add(player, enemies)
+                all_sprites.add(player, enemies, oval_enemies)
             elif game_state in ("victory", "game_over"):
                 # Reset game state
                 game_state = "start"
@@ -425,17 +424,11 @@ while running:
         game_state = "game_over"  # Transition to game over screen
         current_level = 1
         all_sprites.empty()
-        enemies = create_enemies(current_level)
-        oval_enemies = pygame.sprite.Group()
+        enemies, oval_enemies = create_enemies(current_level)
         bullets = pygame.sprite.Group()
         enemy_bullets = pygame.sprite.Group()
         player = Player()
-        all_sprites.add(player)
-        all_sprites.add(enemies)
-        for _ in range(3):
-            oval_enemy = OvalEnemy()
-            all_sprites.add(oval_enemy)
-            oval_enemies.add(oval_enemy)
+        all_sprites.add(player, enemies, oval_enemies)
         game_over = False
 
     # Check if all enemies are destroyed
