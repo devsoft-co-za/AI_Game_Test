@@ -54,7 +54,7 @@ FONT_SMALL = pygame.font.SysFont(None, 36)
 # Game state
 game_state = "start"
 current_level = 1
-MAX_LEVELS = 3  # Changed from 10
+MAX_LEVELS = 9  # Changed from 3
 
 class Player(pygame.sprite.Sprite):
     """
@@ -190,15 +190,66 @@ class Explosion(pygame.sprite.Sprite):
 class EnemyBullet(pygame.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
-        self.image = pygame.Surface((5, 10))
-        self.image.fill((0, 255, 0))  # Green bullet
+        self.image = pygame.Surface((7, 12))
+        self.image.fill((0, 255, 0))
         self.rect = self.image.get_rect(center=(x, y))
         self.speed = 2
-
+        self.homing = False
+        
     def update(self, dt):
-        self.rect.y += self.speed * dt
+        if self.homing and hasattr(player, 'rect'):
+            dx = player.rect.centerx - self.rect.centerx
+            dy = player.rect.centery - self.rect.centery
+            dist = math.hypot(dx, dy)
+            if dist != 0:
+                self.rect.x += (dx/dist) * self.speed * dt
+                self.rect.y += (dy/dist) * self.speed * dt
+        else:
+            self.rect.y += self.speed * dt
+            
         if self.rect.top > 600:
             self.kill()
+
+class FastEnemy(Enemy):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((30, 15), pygame.SRCALPHA)  # Smaller
+        pygame.draw.rect(self.image, (255, 150, 0), (0, 0, 30, 15))  # Orange
+        self.speed_x = 2.5 + random.random()  # Faster and variable speed
+
+class TeleportEnemy(OvalEnemy):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((40, 40), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (255, 0, 255), (0, 0, 40, 40))  # Purple
+        self.teleport_cooldown = 3000
+        self.last_teleport = 0
+        
+    def update(self, bullets, dt):
+        super().update(bullets, dt)
+        now = pygame.time.get_ticks()
+        if now - self.last_teleport > self.teleport_cooldown:
+            self.rect.center = (random.randint(50, 750), random.randint(50, 250))
+            self.last_teleport = now
+
+class SwarmEnemy(Enemy):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((25, 25), pygame.SRCALPHA)
+        pygame.draw.circle(self.image, (0, 255, 255), (12, 12), 12)  # Cyan
+        self.speed_x = 1.8
+        self.split = False
+        
+    def kill(self):
+        if not self.split and random.random() < 0.5:
+            for _ in range(2):
+                mini = SwarmEnemy()
+                mini.image = pygame.transform.scale(mini.image, (15, 15))
+                mini.rect = self.rect.copy()
+                mini.speed_x *= 1.5
+                enemies.add(mini)
+                all_sprites.add(mini)
+        super().kill()
 
 class FinalBoss(OvalEnemy):
     def __init__(self):
@@ -239,6 +290,66 @@ class FinalBoss(OvalEnemy):
                 all_sprites.add(bullet)
             generate_bullet_sound().play()
 
+class MegaBoss(FinalBoss):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((150, 75), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 150, 75))  # Red
+        self.health = 3
+        self.shield = True
+        self.speed_y = 1.2
+        
+    def update(self, bullets, dt):
+        super().update(bullets, dt)
+        # Shield logic
+        if self.shield and self.health <= 1:
+            self.image.fill((0, 0, 0, 0))
+            pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 150, 75))
+            self.shield = False
+            
+        # Spiral attack
+        if random.random() < 0.02:
+            for angle in range(0, 360, 30):
+                bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                bullet.speed = 4
+                bullet.image.fill((255, 0, 0))
+                bullets.add(bullet)
+                all_sprites.add(bullet)
+
+class OmegaBoss(MegaBoss):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((200, 100), pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, (255, 255, 0), (0, 0, 200, 100))  # Yellow
+        self.health = 5
+        self.phase = 1
+        self.rotating_shields = []
+        
+    def update(self, bullets, dt):
+        super().update(bullets, dt)
+        # Phase 2: Rotating shields
+        if self.phase == 2:
+            if len(self.rotating_shields) < 8:
+                angle = pygame.time.get_ticks() * 0.1 % 360
+                radius = 100
+                shield = pygame.sprite.Sprite()
+                shield.image = pygame.Surface((20, 20), pygame.SRCALPHA)
+                pygame.draw.circle(shield.image, (0, 255, 255), (10, 10), 10)
+                shield.rect = shield.image.get_rect(
+                    center=(self.rect.centerx + math.cos(math.radians(angle)) * radius,
+                            self.rect.centery + math.sin(math.radians(angle)) * radius))
+                self.rotating_shields.append(shield)
+                all_sprites.add(shield)
+                
+        # Homing missiles
+        if random.random() < 0.01:
+            bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+            bullet.speed = 2
+            bullet.image.fill((255, 255, 0))
+            bullet.homing = True
+            bullets.add(bullet)
+            all_sprites.add(bullet)
+
 # Sprite groups
 all_sprites = pygame.sprite.Group()
 enemies = pygame.sprite.Group()
@@ -251,28 +362,39 @@ player = Player()
 all_sprites.add(player)
 
 def create_enemies(level):
-    """Create enemy groups with scaling difficulty based on level"""
     enemies = pygame.sprite.Group()
     oval_enemies = pygame.sprite.Group()
     
-    if level == 3:  # Final boss level
-        boss = FinalBoss()
+    # Boss levels
+    if level % 3 == 0:
+        boss_class = [FinalBoss, MegaBoss, OmegaBoss][(level//3)-1]
+        boss = boss_class()
         oval_enemies.add(boss)
     else:
-        # Base counts increase with level
-        red_count = 5 + level * 2  # Reduced initial count
-        oval_count = 1 + level  # Reduced oval enemies
+        # Scaling parameters
+        base_count = 5 + level * 2
+        speed_scale = 1 + 0.15 * level
+        fire_rate_scale = max(500, 2500 - 200 * level)
         
-        for _ in range(red_count):
-            enemy = Enemy()
-            enemy.speed_x = 1 + 0.2 * level  # Faster scaling
+        # Enemy composition
+        for _ in range(base_count + level):
+            if level < 5:
+                enemy = Enemy() if random.random() < 0.7 else FastEnemy()
+            elif level < 7:
+                enemy = FastEnemy() if random.random() < 0.6 else SwarmEnemy()
+            else:
+                enemy = TeleportEnemy() if random.random() < 0.5 else SwarmEnemy()
+                
+            enemy.speed_x *= speed_scale
             enemies.add(enemy)
-        
-        for _ in range(oval_count):
-            oval = OvalEnemy()
-            oval.speed_x = 0.7 + 0.1 * level  # Faster scaling
-            oval.fire_rate = max(800, 2500 - 300 * level)
-            oval_enemies.add(oval)
+            
+        # Special enemies
+        if level > 4:
+            for _ in range(1 + level//2):
+                oval = TeleportEnemy() if level > 6 else OvalEnemy()
+                oval.speed_x *= speed_scale
+                oval.fire_rate = fire_rate_scale
+                oval_enemies.add(oval)
     
     return enemies, oval_enemies
 
