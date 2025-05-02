@@ -236,17 +236,21 @@ class SwarmEnemy(Enemy):
     def __init__(self):
         super().__init__()
         self.image = pygame.Surface((25, 25), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, (0, 255, 255), (12, 12), 12)  # Cyan
+        pygame.draw.circle(self.image, (0, 255, 255), (12, 12), 12)
+        self.rect = self.image.get_rect(center=(random.randint(50, 750), random.randint(50, 250)))
         self.speed_x = 1.8
         self.split = False
-        
+        self.generation = 0  # Add generation tracking
+
     def kill(self):
-        if not self.split and random.random() < 0.5:
+        if not self.split and self.generation < 2 and random.random() < 0.5:
+            self.split = True
             for _ in range(2):
                 mini = SwarmEnemy()
-                mini.image = pygame.transform.scale(mini.image, (15, 15))
-                mini.rect = self.rect.copy()
-                mini.speed_x *= 1.5
+                mini.generation = self.generation + 1  # Increment generation
+                mini.image = pygame.transform.scale(self.image, (15, 15))
+                mini.rect = mini.image.get_rect(center=self.rect.center)  # Proper rect update
+                mini.speed_x = self.speed_x * 1.5
                 enemies.add(mini)
                 all_sprites.add(mini)
         super().kill()
