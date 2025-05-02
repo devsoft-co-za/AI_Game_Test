@@ -212,19 +212,27 @@ class FinalBoss(OvalEnemy):
         self.move_direction = 1
 
     def update(self, bullets, dt):
-        # Horizontal movement with vertical descent
         self.rect.x += self.speed_x * self.move_direction * dt
         self.rect.y += self.speed_y * dt
         
+        # Horizontal boundaries with bounce
         if self.rect.right > 800 or self.rect.left < 0:
             self.move_direction *= -1
-            self.rect.y += 30  # Faster downward push on wall hit
+            self.rect.y += 30
 
-        # Shooting logic
+        # Add vertical boundary checks
+        if self.rect.top < 0:
+            self.rect.top = 0
+            self.speed_y *= -1  # Reverse vertical direction
+        elif self.rect.bottom > 600:
+            self.rect.bottom = 600
+            self.speed_y *= -1  # Reverse vertical direction
+
+        # Shooting logic remains unchanged
         now = pygame.time.get_ticks()
         if now - self.last_fired > self.fire_rate:
             self.last_fired = now
-            for angle in [-30, 0, 30]:  # Spread shot
+            for angle in [-30, 0, 30]:
                 bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
                 bullet.speed = 3
                 bullets.add(bullet)
