@@ -55,6 +55,7 @@ FONT_SMALL = pygame.font.SysFont(None, 36)
 game_state = "start"
 current_level = 1
 MAX_LEVELS = 9  # Changed from 3
+current_hearts = 3  # Initialize hearts
 
 class Player(pygame.sprite.Sprite):
     """
@@ -516,6 +517,7 @@ while running:
         if event.type == pygame.KEYDOWN:
             if game_state == "start":
                 game_state = "playing"
+                current_hearts = 3  # Reset hearts on new game
             elif game_state == "level_complete" and current_level < MAX_LEVELS:
                 current_level += 1
                 game_state = "playing"
@@ -530,6 +532,7 @@ while running:
                 # Reset game state
                 game_state = "start"
                 current_level = 1
+                current_hearts = 3  # Reset hearts on restart
                 all_sprites.empty()
                 enemies, oval_enemies = create_enemies(current_level)
                 bullets = pygame.sprite.Group()
@@ -584,7 +587,19 @@ while running:
         all_sprites.add(explosion)
         generate_explosion_sound().play()
         player.kill()
-        game_over = True
+        current_hearts -= 1  # Decrease hearts
+        
+        if current_hearts > 0:
+            # Restart current level
+            game_state = "playing"
+            all_sprites.empty()
+            enemies, oval_enemies = create_enemies(current_level)
+            bullets = pygame.sprite.Group()
+            enemy_bullets = pygame.sprite.Group()
+            player = Player()
+            all_sprites.add(player, enemies, oval_enemies)
+        else:
+            game_over = True
 
     # Handle game over state
     if game_over and not any(isinstance(s, Explosion) for s in all_sprites):
@@ -622,6 +637,17 @@ while running:
     if game_state == "playing":
         screen.fill((0, 0, 0))
         all_sprites.draw(screen)
+        
+        # Draw hearts
+        heart_size = 20
+        heart_spacing = 30
+        for i in range(current_hearts):
+            x = 20 + i * heart_spacing
+            y = 20
+            # Draw red circle for heart
+            pygame.draw.circle(screen, (255, 0, 0), 
+                             (x + heart_size//2, y + heart_size//2), 
+                             heart_size//2)
     elif game_state == "start":
         show_start_screen()
     elif game_state == "level_complete":
