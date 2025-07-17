@@ -76,12 +76,45 @@ class Player(pygame.sprite.Sprite):
         self.speed = 5  # Reduced by 50%
         self.fire_cooldown = 200  # 200ms = 0.2 seconds
         self.last_shot = 0
+        self.shoot_pattern = 0  # 0=single, 1=double, 2=triple, 3=four-way
 
     def update(self, keys, dt):
         if keys[pygame.K_LEFT] and self.rect.left > 0:
             self.rect.x -= self.speed * dt
         if keys[pygame.K_RIGHT] and self.rect.right < 800:
             self.rect.x += self.speed * dt
+        if keys[pygame.K_UP] and self.rect.top > 0:
+            self.rect.y -= self.speed * dt
+        if keys[pygame.K_DOWN] and self.rect.bottom < 600:
+            self.rect.y += self.speed * dt
+
+    def shoot(self, bullets_group, all_sprites):
+        now = pygame.time.get_ticks()
+        if now - self.last_shot > self.fire_cooldown:
+            self.last_shot = now
+            if self.shoot_pattern == 0:  # Single
+                bullet = Bullet(self.rect.centerx, self.rect.top, 0, -1)
+                bullets_group.add(bullet)
+                all_sprites.add(bullet)
+            elif self.shoot_pattern == 1:  # Double
+                bullet1 = Bullet(self.rect.centerx - 10, self.rect.top, 0, -1)
+                bullet2 = Bullet(self.rect.centerx + 10, self.rect.top, 0, -1)
+                bullets_group.add(bullet1, bullet2)
+                all_sprites.add(bullet1, bullet2)
+            elif self.shoot_pattern == 2:  # Triple
+                bullet1 = Bullet(self.rect.centerx, self.rect.top, 0, -1)
+                bullet2 = Bullet(self.rect.centerx - 15, self.rect.top, -0.5, -1)
+                bullet3 = Bullet(self.rect.centerx + 15, self.rect.top, 0.5, -1)
+                bullets_group.add(bullet1, bullet2, bullet3)
+                all_sprites.add(bullet1, bullet2, bullet3)
+            elif self.shoot_pattern == 3:  # Four-way
+                bullet1 = Bullet(self.rect.centerx, self.rect.top, 0, -1)
+                bullet2 = Bullet(self.rect.centerx, self.rect.top, 0, 1)
+                bullet3 = Bullet(self.rect.centerx, self.rect.top, -1, 0)
+                bullet4 = Bullet(self.rect.centerx, self.rect.top, 1, 0)
+                bullets_group.add(bullet1, bullet2, bullet3, bullet4)
+                all_sprites.add(bullet1, bullet2, bullet3, bullet4)
+            generate_bullet_sound().play()
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(self):
@@ -142,16 +175,34 @@ class OvalEnemy(pygame.sprite.Sprite):
             self.fire_rate = random.randint(1500, 3000)
 
 class Bullet(pygame.sprite.Sprite):
-    def __init__(self, x, y):
+    def __init__(self, x, y, dx, dy):
         super().__init__()
         self.image = pygame.Surface((5, 10))
         self.image.fill(WHITE)
         self.rect = self.image.get_rect(center=(x, y))
-        self.speed = 2.5  # Reduced by 50%
+        self.dx = dx
+        self.dy = dy
+        self.speed = 2.5
 
     def update(self, dt):
-        self.rect.y -= self.speed * dt
-        if self.rect.bottom < 0:
+        self.rect.x += self.dx * self.speed * dt
+        self.rect.y += self.dy * self.speed * dt
+        if self.rect.bottom < 0 or self.rect.top > 600 or self.rect.left < 0 or self.rect.right > 800:
+            self.kill()
+
+class PowerUp(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((20, 20))
+        self.image.fill((0, 0, 255))  # Blue square
+        self.rect = self.image.get_rect()
+        self.rect.x = random.randint(0, 780)
+        self.rect.y = 0
+        self.speed = 2
+
+    def update(self, dt):
+        self.rect.y += self.speed * dt
+        if self.rect.top > 600:
             self.kill()
 
 class Explosion(pygame.sprite.Sprite):
@@ -361,6 +412,7 @@ enemies = pygame.sprite.Group()
 oval_enemies = pygame.sprite.Group()
 bullets = pygame.sprite.Group()
 enemy_bullets = pygame.sprite.Group()
+powerups = pygame.sprite.Group()
 
 # Create player
 player = Player()
@@ -504,6 +556,10 @@ def show_victory_screen():
 clock = pygame.time.Clock()
 FPS = 60  # Target frames per second
 
+# Power-up variables
+last_powerup_time = 0
+powerup_spawn_interval = 5000  # 5 seconds
+
 # Game loop
 running = True
 game_over = False
@@ -526,6 +582,7 @@ while running:
                 enemies, oval_enemies = create_enemies(current_level)
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
+                powerups = pygame.sprite.Group()
                 player = Player()
                 all_sprites.add(player, enemies, oval_enemies)
             elif game_state in ("victory", "game_over"):
@@ -537,17 +594,15 @@ while running:
                 enemies, oval_enemies = create_enemies(current_level)
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
+                powerups = pygame.sprite.Group()
                 player = Player()
                 all_sprites.add(player, enemies, oval_enemies)
+                game_over = False
             
             if game_state == "playing":
                 now = pygame.time.get_ticks()
                 if event.key == pygame.K_SPACE and now - player.last_shot > player.fire_cooldown:
-                    bullet = Bullet(player.rect.centerx, player.rect.top)
-                    all_sprites.add(bullet)
-                    bullets.add(bullet)
-                    player.last_shot = now
-                    generate_bullet_sound().play()
+                    player.shoot(bullets, all_sprites)
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
@@ -561,8 +616,18 @@ while running:
             sprite.update(enemy_bullets, dt)
         elif isinstance(sprite, Explosion):
             sprite.update()
+        elif isinstance(sprite, PowerUp):
+            sprite.update(dt)
         else:
             sprite.update(dt)
+
+    # Spawn power-ups
+    current_time = pygame.time.get_ticks()
+    if current_time - last_powerup_time > powerup_spawn_interval and random.random() < 0.01:
+        powerup = PowerUp()
+        all_sprites.add(powerup)
+        powerups.add(powerup)
+        last_powerup_time = current_time
 
     # Collision detection
     hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
@@ -576,6 +641,11 @@ while running:
         explosion = Explosion(oval_enemy.rect.center, (0, 255, 0))
         all_sprites.add(explosion)
         generate_explosion_sound().play()
+
+    # Check for power-up collection
+    powerup_hits = pygame.sprite.groupcollide(powerups, pygame.sprite.Group(player), True, False)
+    if powerup_hits:
+        player.shoot_pattern = (player.shoot_pattern + 1) % 4  # Cycle through patterns
 
     # Check for player collision
     player_collision = (pygame.sprite.spritecollideany(player, enemies) or
@@ -596,6 +666,7 @@ while running:
             enemies, oval_enemies = create_enemies(current_level)
             bullets = pygame.sprite.Group()
             enemy_bullets = pygame.sprite.Group()
+            powerups = pygame.sprite.Group()
             player = Player()
             all_sprites.add(player, enemies, oval_enemies)
         else:
@@ -610,6 +681,7 @@ while running:
         enemies, oval_enemies = create_enemies(current_level)
         bullets = pygame.sprite.Group()
         enemy_bullets = pygame.sprite.Group()
+        powerups = pygame.sprite.Group()
         player = Player()
         all_sprites.add(player, enemies, oval_enemies)
         game_over = False
