@@ -56,6 +56,7 @@ game_state = "start"
 current_level = 1
 MAX_LEVELS = 9  # Changed from 3
 current_hearts = 3  # Initialize hearts
+current_shoot_pattern = 0  # Track power-up state globally
 
 class Player(pygame.sprite.Sprite):
     """
@@ -584,18 +585,21 @@ while running:
                 enemy_bullets = pygame.sprite.Group()
                 powerups = pygame.sprite.Group()
                 player = Player()
+                player.shoot_pattern = current_shoot_pattern  # Add this line
                 all_sprites.add(player, enemies, oval_enemies)
             elif game_state in ("victory", "game_over"):
                 # Reset game state
                 game_state = "start"
                 current_level = 1
                 current_hearts = 3  # Reset hearts on restart
+                current_shoot_pattern = 0  # Reset pattern
                 all_sprites.empty()
                 enemies, oval_enemies = create_enemies(current_level)
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
                 powerups = pygame.sprite.Group()
                 player = Player()
+                player.shoot_pattern = current_shoot_pattern  # Add this line
                 all_sprites.add(player, enemies, oval_enemies)
                 game_over = False
             
@@ -646,6 +650,7 @@ while running:
     powerup_hits = pygame.sprite.groupcollide(powerups, pygame.sprite.Group(player), True, False)
     if powerup_hits:
         player.shoot_pattern = (player.shoot_pattern + 1) % 4  # Cycle through patterns
+        current_shoot_pattern = player.shoot_pattern  # Save to persistent storage
 
     # Check for player collision
     player_collision = (pygame.sprite.spritecollideany(player, enemies) or
@@ -668,6 +673,7 @@ while running:
             enemy_bullets = pygame.sprite.Group()
             powerups = pygame.sprite.Group()
             player = Player()
+            player.shoot_pattern = current_shoot_pattern  # Add this line
             all_sprites.add(player, enemies, oval_enemies)
         else:
             game_over = True
