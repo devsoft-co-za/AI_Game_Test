@@ -54,7 +54,7 @@ FONT_SMALL = pygame.font.SysFont(None, 36)
 # Game state
 game_state = "start"
 current_level = 1
-MAX_LEVELS = 9  # Changed from 3
+MAX_LEVELS = 10  # 9 regular levels + 1 bonus level
 current_hearts = 3  # Initialize hearts
 current_shoot_pattern = 0  # Track power-up state globally
 
@@ -553,8 +553,49 @@ def create_enemies(level):
     enemies = pygame.sprite.Group()
     oval_enemies = pygame.sprite.Group()
     
+    # Bonus level (level 10)
+    if level == 10:
+        # Add all three bosses
+        final_boss = FinalBoss()
+        final_boss.rect.center = (200, 100)
+        mega_boss = MegaBoss()
+        mega_boss.rect.center = (400, 100)
+        omega_boss = OmegaBoss()
+        omega_boss.rect.center = (600, 100)
+        oval_enemies.add(final_boss, mega_boss, omega_boss)
+        
+        # Add all enemy types
+        # Regular enemies
+        for _ in range(5):
+            enemy = Enemy()
+            enemy.rect.center = (random.randint(50, 750), random.randint(300, 400))
+            enemies.add(enemy)
+        
+        # Fast enemies
+        for _ in range(5):
+            enemy = FastEnemy()
+            enemy.rect.center = (random.randint(50, 750), random.randint(400, 500))
+            enemies.add(enemy)
+        
+        # Swarm enemies
+        for _ in range(5):
+            enemy = SwarmEnemy()
+            enemy.rect.center = (random.randint(50, 750), random.randint(200, 300))
+            enemies.add(enemy)
+        
+        # Teleport enemies
+        for _ in range(5):
+            enemy = TeleportEnemy()
+            enemy.rect.center = (random.randint(50, 750), random.randint(100, 200))
+            enemies.add(enemy)
+        
+        # Oval enemies
+        for _ in range(5):
+            enemy = OvalEnemy()
+            enemy.rect.center = (random.randint(50, 750), random.randint(500, 550))
+            oval_enemies.add(enemy)
     # Boss levels
-    if level % 3 == 0:
+    elif level % 3 == 0:
         boss_class = [FinalBoss, MegaBoss, OmegaBoss][(level//3)-1]
         boss = boss_class()
         oval_enemies.add(boss)
@@ -625,6 +666,16 @@ def show_level_transition():
     screen.blit(text, (280, 350))
     pygame.display.flip()
 
+def show_bonus_unlocked_screen():
+    screen.fill((0, 0, 0))
+    text = FONT_LARGE.render("BONUS LEVEL UNLOCKED!", True, (255, 215, 0))  # Gold color
+    screen.blit(text, (150, 250))
+    text = FONT_SMALL.render("Prepare for the ultimate challenge!", True, WHITE)
+    screen.blit(text, (220, 350))
+    text = FONT_SMALL.render("Press any key to continue...", True, WHITE)
+    screen.blit(text, (280, 400))
+    pygame.display.flip()
+
 def show_defeat_screen():
     screen.fill((0, 0, 0))
     text = FONT_LARGE.render("MISSION FAILED", True, (255, 0, 0))
@@ -638,9 +689,11 @@ def show_defeat_screen():
 def show_victory_screen():
     screen.fill((0, 0, 0))
     text = FONT_LARGE.render("EARTH SAVED!", True, GREEN)
-    screen.blit(text, (250, 250))
+    screen.blit(text, (250, 200))
     text = FONT_SMALL.render("You've defeated the alien threat!", True, WHITE)
-    screen.blit(text, (220, 350))
+    screen.blit(text, (220, 300))
+    text = FONT_SMALL.render("Press any key to play the BONUS LEVEL!", True, (255, 215, 0))  # Gold color
+    screen.blit(text, (180, 400))
     
     # Add fireworks animation
     now = pygame.time.get_ticks()
@@ -717,7 +770,18 @@ while running:
                 enemy_bullets = pygame.sprite.Group()
                 powerups = pygame.sprite.Group()
                 heart_powerups = pygame.sprite.Group()
-                heart_powerups = pygame.sprite.Group()
+                player = Player()
+                player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
+                all_sprites.add(player, enemies, oval_enemies)
+            elif game_state == "bonus_unlocked":
+                current_level += 1
+                game_state = "playing"
+                # Reset game state for bonus level
+                all_sprites.empty()
+                enemies, oval_enemies = create_enemies(current_level)
+                bullets = pygame.sprite.Group()
+                enemy_bullets = pygame.sprite.Group()
+                powerups = pygame.sprite.Group()
                 heart_powerups = pygame.sprite.Group()
                 player = Player()
                 player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
@@ -893,6 +957,9 @@ while running:
             if current_level == MAX_LEVELS:
                 game_state = "victory"
                 show_victory_screen()
+            elif current_level == MAX_LEVELS - 1:  # After beating level 9
+                game_state = "bonus_unlocked"
+                show_bonus_unlocked_screen()
             else:
                 game_state = "level_complete"
                 show_level_transition()
@@ -931,6 +998,8 @@ while running:
         show_level_transition()
     elif game_state == "victory":
         show_victory_screen()
+    elif game_state == "bonus_unlocked":
+        show_bonus_unlocked_screen()
     elif game_state == "game_over":
         show_defeat_screen()
     
