@@ -115,6 +115,18 @@ class Player(pygame.sprite.Sprite):
                 bullet4 = Bullet(self.rect.centerx, self.rect.top, 1, 0)
                 bullets_group.add(bullet1, bullet2, bullet3, bullet4)
                 all_sprites.add(bullet1, bullet2, bullet3, bullet4)
+            elif self.shoot_pattern == 4:  # Eight-way
+                directions = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
+                for dx, dy in directions:
+                    bullet = Bullet(self.rect.centerx, self.rect.centery, dx, dy)
+                    bullets_group.add(bullet)
+                    all_sprites.add(bullet)
+            elif self.shoot_pattern >= 5:  # Fully powered - use eight-way
+                directions = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
+                for dx, dy in directions:
+                    bullet = Bullet(self.rect.centerx, self.rect.centery, dx, dy)
+                    bullets_group.add(bullet)
+                    all_sprites.add(bullet)
             generate_bullet_sound().play()
 
 class Enemy(pygame.sprite.Sprite):
@@ -585,7 +597,7 @@ while running:
                 enemy_bullets = pygame.sprite.Group()
                 powerups = pygame.sprite.Group()
                 player = Player()
-                player.shoot_pattern = current_shoot_pattern  # Add this line
+                player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
                 all_sprites.add(player, enemies, oval_enemies)
             elif game_state in ("victory", "game_over"):
                 # Reset game state
@@ -599,7 +611,7 @@ while running:
                 enemy_bullets = pygame.sprite.Group()
                 powerups = pygame.sprite.Group()
                 player = Player()
-                player.shoot_pattern = current_shoot_pattern  # Add this line
+                player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
                 all_sprites.add(player, enemies, oval_enemies)
                 game_over = False
             
@@ -649,8 +661,10 @@ while running:
     # Check for power-up collection
     powerup_hits = pygame.sprite.groupcollide(powerups, pygame.sprite.Group(player), True, False)
     if powerup_hits:
-        player.shoot_pattern = (player.shoot_pattern + 1) % 4  # Cycle through patterns
-        current_shoot_pattern = player.shoot_pattern  # Save to persistent storage
+        if player.shoot_pattern < 4:  # Allow upgrades up to pattern 4
+            player.shoot_pattern += 1
+        # Pattern 5 and beyond remain at maximum (pattern 4)
+        current_shoot_pattern = min(player.shoot_pattern, 4)  # Cap at maximum
 
     # Check for player collision
     player_collision = (pygame.sprite.spritecollideany(player, enemies) or
@@ -673,7 +687,7 @@ while running:
             enemy_bullets = pygame.sprite.Group()
             powerups = pygame.sprite.Group()
             player = Player()
-            player.shoot_pattern = current_shoot_pattern  # Add this line
+            player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
             all_sprites.add(player, enemies, oval_enemies)
         else:
             game_over = True
