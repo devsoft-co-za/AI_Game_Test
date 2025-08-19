@@ -687,7 +687,9 @@ while running:
             enemy_bullets = pygame.sprite.Group()
             powerups = pygame.sprite.Group()
             player = Player()
-            player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
+            # Reset to single shot when respawning
+            player.shoot_pattern = 0
+            current_shoot_pattern = 0
             all_sprites.add(player, enemies, oval_enemies)
         else:
             game_over = True
