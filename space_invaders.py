@@ -218,6 +218,21 @@ class PowerUp(pygame.sprite.Sprite):
         if self.rect.top > 600:
             self.kill()
 
+class HeartPowerUp(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((20, 20))
+        self.image.fill((255, 0, 0))  # Red square
+        self.rect = self.image.get_rect()
+        self.rect.x = random.randint(0, 780)
+        self.rect.y = 0
+        self.speed = 2
+
+    def update(self, dt):
+        self.rect.y += self.speed * dt
+        if self.rect.top > 600:
+            self.kill()
+
 class Explosion(pygame.sprite.Sprite):
     """
     Animated explosion effect when objects are destroyed.
@@ -426,6 +441,7 @@ oval_enemies = pygame.sprite.Group()
 bullets = pygame.sprite.Group()
 enemy_bullets = pygame.sprite.Group()
 powerups = pygame.sprite.Group()
+heart_powerups = pygame.sprite.Group()
 
 # Create player
 player = Player()
@@ -572,6 +588,8 @@ FPS = 60  # Target frames per second
 # Power-up variables
 last_powerup_time = 0
 powerup_spawn_interval = 5000  # 5 seconds
+last_heart_powerup_time = 0
+heart_powerup_spawn_interval = 60000  # 60 seconds (once per minute)
 
 # Game loop
 running = True
@@ -596,6 +614,9 @@ while running:
                 bullets = pygame.sprite.Group()
                 enemy_bullets = pygame.sprite.Group()
                 powerups = pygame.sprite.Group()
+                heart_powerups = pygame.sprite.Group()
+                heart_powerups = pygame.sprite.Group()
+                heart_powerups = pygame.sprite.Group()
                 player = Player()
                 player.shoot_pattern = min(current_shoot_pattern, 4)  # Cap at maximum pattern
                 all_sprites.add(player, enemies, oval_enemies)
@@ -632,7 +653,7 @@ while running:
             sprite.update(enemy_bullets, dt)
         elif isinstance(sprite, Explosion):
             sprite.update()
-        elif isinstance(sprite, PowerUp):
+        elif isinstance(sprite, (PowerUp, HeartPowerUp)):
             sprite.update(dt)
         else:
             sprite.update(dt)
@@ -644,6 +665,13 @@ while running:
         all_sprites.add(powerup)
         powerups.add(powerup)
         last_powerup_time = current_time
+    
+    # Spawn heart power-ups approximately once per minute
+    if current_time - last_heart_powerup_time > heart_powerup_spawn_interval and random.random() < 0.01:
+        heart_powerup = HeartPowerUp()
+        all_sprites.add(heart_powerup)
+        heart_powerups.add(heart_powerup)
+        last_heart_powerup_time = current_time
 
     # Collision detection
     hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
@@ -665,6 +693,12 @@ while running:
             player.shoot_pattern += 1
         # Pattern 5 and beyond remain at maximum (pattern 4)
         current_shoot_pattern = min(player.shoot_pattern, 4)  # Cap at maximum
+    
+    # Check for heart power-up collection
+    heart_powerup_hits = pygame.sprite.groupcollide(heart_powerups, pygame.sprite.Group(player), True, False)
+    if heart_powerup_hits:
+        # Add a life, but cap it at a maximum if needed
+        current_hearts += 1
 
     # Check for player collision
     player_collision = (pygame.sprite.spritecollideany(player, enemies) or
