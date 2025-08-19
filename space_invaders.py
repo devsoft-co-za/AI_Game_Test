@@ -641,6 +641,16 @@ while running:
                 now = pygame.time.get_ticks()
                 if event.key == pygame.K_SPACE and now - player.last_shot > player.fire_cooldown:
                     player.shoot(bullets, all_sprites)
+                # Add ENTER hotkey to force level completion for testing
+                elif event.key == pygame.K_RETURN:
+                    # Clear all enemies and bullets to trigger level completion
+                    for enemy in list(enemies):
+                        enemy.kill()
+                    for oval_enemy in list(oval_enemies):
+                        oval_enemy.kill()
+                    for bullet in list(enemy_bullets):
+                        bullet.kill()
+                    print("DEBUG: Force level completion triggered")
 
     # Handle keyboard input
     keys = pygame.key.get_pressed()
@@ -762,16 +772,23 @@ while running:
 
     # Robust check for level completion
     if game_state == "playing":
-        # Verify all enemy types are gone
-        enemies_gone = not any(sprites for sprites in [enemies, oval_enemies])
-        # Check for remaining enemy bullets
-        bullets_gone = not enemy_bullets
-        # Ensure no explosions are active
-        explosions_gone = not any(isinstance(s, Explosion) for s in all_sprites)
-        # Final check for any remaining enemies in sprite group
-        no_enemies_left = not any(isinstance(s, (Enemy, OvalEnemy)) for s in all_sprites)
+        # Check if all enemies are truly gone by checking all relevant groups
+        # Check if enemies group is empty
+        enemies_empty = len(enemies) == 0
+        # Check if oval_enemies group is empty
+        oval_enemies_empty = len(oval_enemies) == 0
+        # Check if there are no enemy bullets
+        enemy_bullets_empty = len(enemy_bullets) == 0
+        # Check if there are no active explosions
+        no_explosions = not any(isinstance(s, Explosion) for s in all_sprites)
         
-        if all([enemies_gone, bullets_gone, explosions_gone, no_enemies_left]):
+        # Debug print to help identify the issue
+        # print(f"Enemies: {len(enemies)}, Oval Enemies: {len(oval_enemies)}, Enemy Bullets: {len(enemy_bullets)}, Explosions: {no_explosions}")
+        
+        # Check if all conditions are met
+        if enemies_empty and oval_enemies_empty and enemy_bullets_empty and no_explosions:
+            # Debug print
+            print(f"Level {current_level} completion conditions met")
             if current_level == MAX_LEVELS:
                 game_state = "victory"
                 show_victory_screen()
