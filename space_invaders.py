@@ -345,6 +345,7 @@ class FinalBoss(OvalEnemy):
         self.speed_y = 0.8  # Vertical movement speed
         self.fire_rate = 500  # Faster shooting (ms)
         self.move_direction = 1
+        self.health = 5  # 5 hearts
 
     def update(self, bullets, dt):
         self.rect.x += self.speed_x * self.move_direction * dt
@@ -379,7 +380,7 @@ class MegaBoss(FinalBoss):
         super().__init__()
         self.image = pygame.Surface((150, 75), pygame.SRCALPHA)
         pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 150, 75))  # Red
-        self.health = 3
+        self.health = 7  # 7 hearts
         self.shield = True
         self.speed_y = 1.2
         
@@ -405,7 +406,7 @@ class OmegaBoss(MegaBoss):
         super().__init__()
         self.image = pygame.Surface((200, 100), pygame.SRCALPHA)
         pygame.draw.ellipse(self.image, (255, 255, 0), (0, 0, 200, 100))  # Yellow
-        self.health = 5
+        self.health = 9  # 9 hearts
         self.phase = 1
         self.rotating_shields = []
         
@@ -680,11 +681,28 @@ while running:
         all_sprites.add(explosion)
         generate_explosion_sound().play()
 
+    # Handle boss collisions
+    for bullet in bullets:
+        boss_hits = pygame.sprite.spritecollide(bullet, oval_enemies, False)
+        for boss in boss_hits:
+            if isinstance(boss, (FinalBoss, MegaBoss, OmegaBoss)):
+                bullet.kill()
+                boss.health -= 1
+                if boss.health <= 0:
+                    boss.kill()
+                    explosion = Explosion(boss.rect.center, (0, 255, 0))
+                    all_sprites.add(explosion)
+                    generate_explosion_sound().play()
+                break
+
+    # Handle regular oval enemies
     hits_oval = pygame.sprite.groupcollide(bullets, oval_enemies, True, True)
     for oval_enemy in hits_oval:
-        explosion = Explosion(oval_enemy.rect.center, (0, 255, 0))
-        all_sprites.add(explosion)
-        generate_explosion_sound().play()
+        # Make sure it's not a boss (they're handled above)
+        if not isinstance(oval_enemy, (FinalBoss, MegaBoss, OmegaBoss)):
+            explosion = Explosion(oval_enemy.rect.center, (0, 255, 0))
+            all_sprites.add(explosion)
+            generate_explosion_sound().play()
 
     # Check for power-up collection
     powerup_hits = pygame.sprite.groupcollide(powerups, pygame.sprite.Group(player), True, False)
@@ -766,7 +784,7 @@ while running:
         screen.fill((0, 0, 0))
         all_sprites.draw(screen)
         
-        # Draw hearts
+        # Draw player hearts
         heart_size = 20
         heart_spacing = 30
         for i in range(current_hearts):
@@ -776,6 +794,19 @@ while running:
             pygame.draw.circle(screen, (255, 0, 0), 
                              (x + heart_size//2, y + heart_size//2), 
                              heart_size//2)
+        
+        # Draw boss hearts if a boss is present
+        for boss in oval_enemies:
+            if isinstance(boss, (FinalBoss, MegaBoss, OmegaBoss)):
+                # Draw boss hearts in top right corner
+                for i in range(boss.health):
+                    x = 780 - i * heart_spacing
+                    y = 20
+                    # Draw purple circle for boss heart
+                    pygame.draw.circle(screen, (128, 0, 128), 
+                                     (x - heart_size//2, y + heart_size//2), 
+                                     heart_size//2)
+                break  # Only draw for one boss at a time
     elif game_state == "start":
         show_start_screen()
     elif game_state == "level_complete":
