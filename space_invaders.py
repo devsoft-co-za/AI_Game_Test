@@ -341,36 +341,64 @@ class FinalBoss(OvalEnemy):
         self.image = pygame.Surface((100, 50), pygame.SRCALPHA)
         pygame.draw.ellipse(self.image, (0, 255, 0), (0, 0, 100, 50))
         self.rect = self.image.get_rect(center=(400, 50))
-        self.speed_x = 1.5  # Faster horizontal speed
-        self.speed_y = 0.8  # Vertical movement speed
+        self.speed_x = random.uniform(1.0, 2.0)  # Random horizontal speed
+        self.speed_y = random.uniform(0.5, 1.0)  # Random vertical speed
         self.fire_rate = 500  # Faster shooting (ms)
-        self.move_direction = 1
+        self.move_direction_x = random.choice([-1, 1])
+        self.move_direction_y = random.choice([-1, 1])
         self.health = 5  # 5 hearts
+        self.direction_change_timer = 0
+        self.direction_change_interval = random.randint(1000, 3000)  # 1-3 seconds
 
     def update(self, bullets, dt):
-        self.rect.x += self.speed_x * self.move_direction * dt
-        self.rect.y += self.speed_y * dt
+        # Update direction change timer
+        self.direction_change_timer += dt
+        if self.direction_change_timer > self.direction_change_interval:
+            # Randomly change direction
+            if random.random() < 0.3:
+                self.move_direction_x *= -1
+            if random.random() < 0.3:
+                self.move_direction_y *= -1
+            # Randomly adjust speeds
+            self.speed_x = random.uniform(1.0, 2.0)
+            self.speed_y = random.uniform(0.5, 1.0)
+            self.direction_change_timer = 0
+            self.direction_change_interval = random.randint(1000, 3000)
         
-        # Horizontal boundaries with bounce
-        if self.rect.right > 800 or self.rect.left < 0:
-            self.move_direction *= -1
-            self.rect.y += 30
+        # Apply movement
+        self.rect.x += self.speed_x * self.move_direction_x * dt
+        self.rect.y += self.speed_y * self.move_direction_y * dt
+        
+        # Boundary checks with random bounces
+        if self.rect.right > 800:
+            self.move_direction_x = -1
+            if random.random() < 0.5:
+                self.move_direction_y = random.choice([-1, 1])
+        elif self.rect.left < 0:
+            self.move_direction_x = 1
+            if random.random() < 0.5:
+                self.move_direction_y = random.choice([-1, 1])
+        
+        if self.rect.top < 50:  # Keep boss away from top edge
+            self.move_direction_y = 1
+            if random.random() < 0.5:
+                self.move_direction_x = random.choice([-1, 1])
+        elif self.rect.bottom > 300:  # Keep boss in upper part of screen
+            self.move_direction_y = -1
+            if random.random() < 0.5:
+                self.move_direction_x = random.choice([-1, 1])
 
-        # Add vertical boundary checks
-        if self.rect.top < 0:
-            self.rect.top = 0
-            self.speed_y *= -1  # Reverse vertical direction
-        elif self.rect.bottom > 600:
-            self.rect.bottom = 600
-            self.speed_y *= -1  # Reverse vertical direction
-
-        # Shooting logic remains unchanged
+        # Shooting logic
         now = pygame.time.get_ticks()
         if now - self.last_fired > self.fire_rate:
             self.last_fired = now
-            for angle in [-30, 0, 30]:
+            # Random number of bullets (1-5)
+            num_bullets = random.randint(1, 5)
+            for i in range(num_bullets):
+                # Random angles
+                angle = random.uniform(-45, 45)
                 bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
-                bullet.speed = 3
+                bullet.speed = random.uniform(2, 4)
                 bullets.add(bullet)
                 all_sprites.add(bullet)
             generate_bullet_sound().play()
@@ -382,24 +410,55 @@ class MegaBoss(FinalBoss):
         pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 150, 75))  # Red
         self.health = 7  # 7 hearts
         self.shield = True
-        self.speed_y = 1.2
+        # Override speeds for more aggressive movement
+        self.speed_x = random.uniform(1.5, 2.5)
+        self.speed_y = random.uniform(0.8, 1.5)
+        self.teleport_timer = 0
+        self.teleport_interval = random.randint(2000, 5000)  # 2-5 seconds
         
     def update(self, bullets, dt):
+        # Add teleportation ability
+        self.teleport_timer += dt
+        if self.teleport_timer > self.teleport_interval and random.random() < 0.7:
+            self.rect.centerx = random.randint(100, 700)
+            self.rect.centery = random.randint(50, 200)
+            self.teleport_timer = 0
+            self.teleport_interval = random.randint(2000, 5000)
+        
+        # Use parent class update for movement
         super().update(bullets, dt)
+        
         # Shield logic
-        if self.shield and self.health <= 1:
+        if self.shield and self.health <= 3:
             self.image.fill((0, 0, 0, 0))
             pygame.draw.ellipse(self.image, (255, 0, 0), (0, 0, 150, 75))
             self.shield = False
             
-        # Spiral attack
-        if random.random() < 0.02:
-            for angle in range(0, 360, 30):
-                bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
-                bullet.speed = 4
-                bullet.image.fill((255, 0, 0))
-                bullets.add(bullet)
-                all_sprites.add(bullet)
+        # Random attack patterns
+        if random.random() < 0.03:  # More frequent attacks
+            attack_type = random.choice(['spiral', 'spread', 'burst'])
+            
+            if attack_type == 'spiral':
+                for angle in range(0, 360, 15):
+                    bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                    bullet.speed = random.uniform(3, 5)
+                    bullet.image.fill((255, 0, 0))
+                    bullets.add(bullet)
+                    all_sprites.add(bullet)
+            elif attack_type == 'spread':
+                for angle in range(-60, 61, 15):
+                    bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                    bullet.speed = random.uniform(2, 4)
+                    bullet.image.fill((255, 0, 0))
+                    bullets.add(bullet)
+                    all_sprites.add(bullet)
+            elif attack_type == 'burst':
+                for _ in range(random.randint(5, 10)):
+                    bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                    bullet.speed = random.uniform(2, 4)
+                    bullet.image.fill((255, 0, 0))
+                    bullets.add(bullet)
+                    all_sprites.add(bullet)
 
 class OmegaBoss(MegaBoss):
     def __init__(self):
@@ -409,31 +468,73 @@ class OmegaBoss(MegaBoss):
         self.health = 9  # 9 hearts
         self.phase = 1
         self.rotating_shields = []
+        # Even faster and more erratic movement
+        self.speed_x = random.uniform(2.0, 3.0)
+        self.speed_y = random.uniform(1.0, 2.0)
+        self.phase_change_health = 5  # Change phase when health drops to this
         
     def update(self, bullets, dt):
+        # Check for phase change
+        if self.health <= self.phase_change_health and self.phase == 1:
+            self.phase = 2
+            # Change appearance and behavior in phase 2
+            self.image.fill((0, 0, 0, 0))
+            pygame.draw.ellipse(self.image, (255, 100, 0), (0, 0, 200, 100))  # Orange
+        
+        # More aggressive teleportation in phase 2
+        if self.phase == 2:
+            self.teleport_interval = random.randint(1000, 3000)  # 1-3 seconds
+        
         super().update(bullets, dt)
+        
         # Phase 2: Rotating shields
         if self.phase == 2:
-            if len(self.rotating_shields) < 8:
-                angle = pygame.time.get_ticks() * 0.1 % 360
-                radius = 100
+            # Update existing shields
+            for shield in self.rotating_shields[:]:
+                if hasattr(shield, 'kill'):
+                    shield.kill()
+            self.rotating_shields.clear()
+            
+            # Create new rotating shields
+            for i in range(8):
+                angle = (pygame.time.get_ticks() * 0.2 + i * 45) % 360
+                radius = 120
                 shield = pygame.sprite.Sprite()
-                shield.image = pygame.Surface((20, 20), pygame.SRCALPHA)
-                pygame.draw.circle(shield.image, (0, 255, 255), (10, 10), 10)
+                shield.image = pygame.Surface((25, 25), pygame.SRCALPHA)
+                pygame.draw.circle(shield.image, (0, 255, 255), (12, 12), 12)
                 shield.rect = shield.image.get_rect(
                     center=(self.rect.centerx + math.cos(math.radians(angle)) * radius,
                             self.rect.centery + math.sin(math.radians(angle)) * radius))
                 self.rotating_shields.append(shield)
                 all_sprites.add(shield)
                 
-        # Homing missiles
-        if random.random() < 0.01:
-            bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
-            bullet.speed = 2
-            bullet.image.fill((255, 255, 0))
-            bullet.homing = True
-            bullets.add(bullet)
-            all_sprites.add(bullet)
+        # More frequent and varied attacks
+        if random.random() < 0.05:  # Even more frequent attacks
+            attack_type = random.choice(['homing', 'ring', 'random_spread'])
+            
+            if attack_type == 'homing':
+                for _ in range(random.randint(2, 4)):
+                    bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                    bullet.speed = random.uniform(1.5, 2.5)
+                    bullet.image.fill((255, 255, 0))
+                    bullet.homing = True
+                    bullets.add(bullet)
+                    all_sprites.add(bullet)
+            elif attack_type == 'ring':
+                for angle in range(0, 360, 15):
+                    bullet = EnemyBullet(self.rect.centerx, self.rect.centery)
+                    bullet.speed = 3
+                    bullet.image.fill((255, 255, 0))
+                    bullets.add(bullet)
+                    all_sprites.add(bullet)
+            elif attack_type == 'random_spread':
+                for _ in range(random.randint(8, 15)):
+                    angle = random.uniform(-90, 90)
+                    bullet = EnemyBullet(self.rect.centerx, self.rect.bottom)
+                    bullet.speed = random.uniform(2, 4)
+                    bullet.image.fill((255, 255, 0))
+                    bullets.add(bullet)
+                    all_sprites.add(bullet)
 
 # Sprite groups
 all_sprites = pygame.sprite.Group()
