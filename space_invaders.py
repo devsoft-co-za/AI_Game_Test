@@ -579,10 +579,10 @@ def create_enemies(level):
             enemy.rect.center = (random.randint(50, 750), random.randint(300, 400))
             enemies.add(enemy)
         
-        # Fast enemies
+        # Fast enemies: ensure they're above y=450
         for _ in range(5):
             enemy = FastEnemy()
-            enemy.rect.center = (random.randint(50, 750), random.randint(400, 500))
+            enemy.rect.center = (random.randint(50, 750), random.randint(400, 450))
             enemies.add(enemy)
         
         # Swarm enemies
@@ -597,10 +597,10 @@ def create_enemies(level):
             enemy.rect.center = (random.randint(50, 750), random.randint(100, 200))
             enemies.add(enemy)
         
-        # Oval enemies
+        # Oval enemies: ensure they're above y=450
         for _ in range(5):
             enemy = OvalEnemy()
-            enemy.rect.center = (random.randint(50, 750), random.randint(500, 550))
+            enemy.rect.center = (random.randint(50, 750), random.randint(350, 450))
             oval_enemies.add(enemy)
     # Boss levels
     elif level % 3 == 0:
