@@ -473,6 +473,14 @@ class OmegaBoss(MegaBoss):
         self.speed_y = random.uniform(1.0, 2.0)
         self.phase_change_health = 5  # Change phase when health drops to this
         
+    def kill(self):
+        # Clean up rotating shields when the boss is killed
+        for shield in self.rotating_shields:
+            if hasattr(shield, 'kill'):
+                shield.kill()
+        self.rotating_shields.clear()
+        super().kill()
+        
     def update(self, bullets, dt):
         # Check for phase change
         if self.health <= self.phase_change_health and self.phase == 1:
